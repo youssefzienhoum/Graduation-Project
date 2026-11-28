@@ -29,6 +29,15 @@ public class BaseSpecification<TEntity> : ISpecification<TEntity> where TEntity 
         Take = take;
         IsPaginated = true;
     }
+
+    protected void AddInclude(Expression<Func<TEntity, object>> includeExpression)
+    {
+        Includes.Add(includeExpression);
+    }
+    protected void AddIncludeChain(Func<IQueryable<TEntity>, IQueryable<TEntity>> includeChain)
+    {
+        IncludeChains.Add(includeChain);
+    }
     protected void AddOrderBy(Expression<Func<TEntity, object>> ordertby) =>
             OrderBy = ordertby;
 

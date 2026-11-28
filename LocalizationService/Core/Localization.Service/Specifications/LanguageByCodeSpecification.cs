@@ -14,6 +14,10 @@ namespace Localization.Service.Specifications;
         {
             
         }
+  
+        public LanguageByCodeSpecification(Guid id) : base(c => c.Id == id)
+        {
+        }
     }
 
     public sealed class DefaultLanguageSpecification : BaseSpecification<Language>
