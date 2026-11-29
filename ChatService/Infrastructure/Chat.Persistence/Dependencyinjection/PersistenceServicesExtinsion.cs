@@ -1,4 +1,6 @@
-﻿using Chat.Persistence.Context;
+﻿using Chat.Domain.Contracts;
+using Chat.Persistence.Context;
+using Chat.Persistence.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +20,7 @@ namespace Chat.Persistence.Dependencyinjection
             {
                 options.UseSqlServer(configuration.GetConnectionString("SQLConnection"));
             });
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
             return services;
         }
         

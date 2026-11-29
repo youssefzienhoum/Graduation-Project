@@ -12,10 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Dependencyinjection\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="AutoMapper" Version="16.3.0" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.2.14" />
  

@@ -2,6 +2,7 @@
 using Chat.Client.Grpc.DependancyInjection;
 using Chat.Persistence.Dependencyinjection;
 using Chat.Service;
+using Chat.Service.Dependencyinjection;
 
 namespace ChatService
 {
@@ -18,6 +19,7 @@ namespace ChatService
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddPersistenceServices(builder.Configuration);
             builder.Services.AddChatClient(builder.Configuration);
+            builder.Services.AddService(builder.Configuration);
             builder.Services.AddSwaggerGen();
 
             var app = builder.Build();
