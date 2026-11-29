@@ -14,7 +14,7 @@ namespace Chat.Persistence.Context
         public DbSet<Message> Messages { get; set; }
         public DbSet<Conversation> Conversations { get; set; }
         public DbSet<ConversationParticipant> ConversationParticipants { get; set; }
-        public DbSet<QuickReply> QuickReplies { get; set; }
+        public DbSet<MessageDeletion> MessageDeletions { get; set; }
         public DbSet<MessageAttachment> MessageAttachments { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -38,16 +38,19 @@ namespace Chat.Service
         {
             await EnsureParticipantAsync(conversationId);
 
-            await Groups.RemoveFromGroupAsync(
-                Context.ConnectionId,
-                GetConversationGroup(conversationId),Context.ConnectionAborted);
+            var groupName = GetConversationGroup(conversationId);
 
-            await Clients.Group(GetConversationGroup(conversationId))
+            await Clients.OthersInGroup(groupName)
                 .SendAsync("UserLeft", new
                 {
                     UserId = GetLoggedInUserId(),
                     ConversationId = conversationId
                 });
+
+            await Groups.RemoveFromGroupAsync(
+                Context.ConnectionId,
+                groupName,
+                Context.ConnectionAborted);
         }
 
 

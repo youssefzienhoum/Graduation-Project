@@ -16,9 +16,15 @@ namespace Chat.ServiceAbstraction
         Task<IEnumerable<ConversationListResponse>> GetConversationsByUserIdAsync( CancellationToken cancellationToken = default);
         Task<ConversationListResponse> GetConversationByIssueIdAsync(Guid issueId, CancellationToken cancellationToken = default);
         Task <CloseConversationResponse> CloseConversationAsync(Guid conversationId, CancellationToken cancellationToken = default);
+        Task ArchiveConversationAsync( Guid conversationId, CancellationToken cancellationToken = default);
+
+        Task UnarchiveConversationAsync(  Guid conversationId,  CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<ConversationResponse>> GetArchivedConversationsAsync(  CancellationToken cancellationToken = default);
+        Task LeaveConversationPermanentlyAsync( Guid conversationId, CancellationToken cancellationToken = default);
 
         //hub
-       Task<bool> IsParticipantAsync( Guid conversationId,Guid userId,CancellationToken cancellationToken = default);
+        Task<bool> IsParticipantAsync( Guid conversationId,Guid userId,CancellationToken cancellationToken = default);
 
     }
 }

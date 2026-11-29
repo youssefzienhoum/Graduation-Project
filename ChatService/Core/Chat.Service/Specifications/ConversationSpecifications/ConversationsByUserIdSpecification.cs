@@ -10,9 +10,12 @@ namespace Chat.Service.Specifications.ConversationSpecifications
     internal class ConversationsByUserIdSpecification : BaseSpecification<Conversation>
     {
         public ConversationsByUserIdSpecification(Guid userId)
-             : base(c =>
-                c.Participants.Any(p => p.UserId == userId) &&
-                c.Status != ConversationStatus.Closed)
+             : base(x =>
+        x.Participants.Any(p =>
+            p.UserId == userId &&
+            p.LeftAt == null &&
+            !p.IsArchived) &&
+        x.Status != ConversationStatus.Archived)
         {
             AddInclude(c => c.Participants);
             AddOrderByDesc(c => c.StartedAt);

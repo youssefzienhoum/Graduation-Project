@@ -24,6 +24,10 @@ namespace Chat.Domain.Entites
 
         public DateTime? LastReadAt { get; set; }
 
+        public bool IsArchived { get; set; } = false;
+
+        public DateTime? ArchivedAt { get; set; }
+
         public Conversation Conversation { get; set; } = null!;
     }
 }

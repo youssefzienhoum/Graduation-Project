@@ -21,6 +21,28 @@ namespace Chat.Service.Services
         IHttpContextAccessor httpContextAccesso,
        IUserGrpcClient userGrpc ) : IConversationService
     {
+        public async Task ArchiveConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
+        {
+            var userId = GetLoggedInUserId();
+
+            var participant = await unitOfWork
+                .GetRepository<ConversationParticipant, Guid>()
+                .GetByIdAsync(
+                    new ConversationParticipantByUserAndConversationSpecification(conversationId, userId),cancellationToken);
+
+            if (participant is null || participant.LeftAt != null)
+                throw new UnauthorizedAccessException(
+                    "You are not a participant in this conversation.");
+
+            if (participant.IsArchived)
+                return;
+
+            participant.IsArchived = true;
+            participant.ArchivedAt = DateTime.UtcNow;
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
         public async Task<CloseConversationResponse> CloseConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
         {
 
@@ -52,10 +74,7 @@ namespace Chat.Service.Services
         }
 
 
-        public async Task<ConversationResponse> CreateConversationAsync(
-            Guid issueId,
-            CreateConversationRequest request,
-            CancellationToken cancellationToken = default)
+        public async Task<ConversationResponse> CreateConversationAsync(  Guid issueId,CreateConversationRequest request,CancellationToken cancellationToken = default)
         {
             var currentUserId = GetLoggedInUserId();
 
@@ -76,7 +95,18 @@ namespace Chat.Service.Services
                     cancellationToken);
 
             if (existingConversation is not null)
+            {
+                if (!await IsParticipantAsync(
+                    existingConversation.Id,
+                    currentUserId,
+                    cancellationToken))
+                {
+                    throw new UnauthorizedAccessException(
+                        "You are not allowed to access this conversation.");
+                }
+
                 return mapper.Map<ConversationResponse>(existingConversation);
+            }
 
             // 2. Get users in one gRPC request
             var users = await userGrpc.GetUsersByIdsAsync(
@@ -128,6 +158,23 @@ namespace Chat.Service.Services
             return mapper.Map<ConversationResponse>(conversation);
         }
 
+        public async Task<IReadOnlyList<ConversationResponse>> GetArchivedConversationsAsync(CancellationToken cancellationToken = default)
+        {
+            var userId = GetLoggedInUserId();
+
+            var participants = await unitOfWork
+                .GetRepository<ConversationParticipant, Guid>()
+                .GetAllAsync(
+                    new ArchivedConversationsSpecification(userId),
+                    cancellationToken);
+
+            var conversations = participants
+                .Select(x => x.Conversation)
+                .ToList();
+
+            return mapper.Map<IReadOnlyList<ConversationResponse>>(conversations);
+        }
+
         public async Task<ConversationListResponse> GetConversationByIdAsync(Guid conversationId, CancellationToken cancellationToken = default)
         {
             var conversation = await unitOfWork
@@ -153,29 +200,70 @@ namespace Chat.Service.Services
             return  mapper.Map<ConversationListResponse>(conversation);
         }
 
-        public Task<IEnumerable<ConversationListResponse>> GetConversationsByUserIdAsync(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<ConversationListResponse>> GetConversationsByUserIdAsync(CancellationToken cancellationToken = default)
         {
             var userId = GetLoggedInUserId();
-            var conversations = unitOfWork
+            var conversations = await unitOfWork
                 .GetRepository<Conversation, Guid>()
                 .GetAllAsync(
-                    new Specifications.ConversationSpecifications
-                        .ConversationsByUserIdSpecification(userId));
+                    new ConversationsByUserIdSpecification(userId));
            
-            return Task.FromResult(mapper.Map<IEnumerable<ConversationListResponse>>(conversations));
+            return mapper.Map<IEnumerable<ConversationListResponse>>(conversations);
         }
 
         public async Task<bool> IsParticipantAsync(Guid conversationId, Guid userId, CancellationToken cancellationToken = default)
         {
-            var conversation = await unitOfWork .GetRepository<Conversation, Guid>() .GetByIdAsync( new Specifications.ConversationSpecifications.ConversationByIdSpecification(conversationId));
+            var participant = await unitOfWork.GetRepository<ConversationParticipant, Guid>().GetByIdAsync(
+                new ConversationParticipantByUserAndConversationSpecification(conversationId,userId),cancellationToken);
 
-            if (conversation is null)
-                return false;
-
-            return conversation.Participants.Any(
-                p => p.UserId == userId && p.LeftAt == null);
+            return participant is not null && participant.LeftAt == null;
         }
 
+        public async Task UnarchiveConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
+        {
+            var userId = GetLoggedInUserId();
+
+            var participantRepository =
+                unitOfWork.GetRepository<ConversationParticipant, Guid>();
+
+            var participant = await participantRepository.GetByIdAsync(
+                new ConversationParticipantByUserAndConversationSpecification(
+                    conversationId,
+                    userId),
+                cancellationToken);
+
+            if (participant is null || participant.LeftAt != null)
+                throw new UnauthorizedAccessException(
+                    "You are not a participant in this conversation.");
+
+            if (!participant.IsArchived)
+                return;
+
+            participant.IsArchived = false;
+            participant.ArchivedAt = null;
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        public async Task LeaveConversationPermanentlyAsync(  Guid conversationId,CancellationToken cancellationToken = default)
+        {
+            var userId = GetLoggedInUserId();
+
+            var participant = await unitOfWork.GetRepository<ConversationParticipant, Guid>()
+                .GetByIdAsync(
+                    new ConversationParticipantByUserAndConversationSpecification( conversationId,userId), cancellationToken);
+
+            if (participant is null)
+                throw new UnauthorizedAccessException(
+                    "You are not a participant in this conversation.");
+
+            // Already left
+            if (participant.LeftAt.HasValue)
+                return;
+
+            participant.LeftAt = DateTime.UtcNow;
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
         private Guid GetLoggedInUserId()
         {
