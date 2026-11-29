@@ -12,10 +12,13 @@ namespace Chat.ServiceAbstraction
     {
        
         Task <ConversationResponse> CreateConversationAsync(Guid issueid ,CreateConversationRequest request, CancellationToken cancellationToken = default);
-        Task<ConversationResponse> GetConversationByIdAsync(Guid conversationId, CancellationToken cancellationToken = default);
-       Task<IEnumerable<ConversationResponse>> GetConversationsByUserIdAsync( CancellationToken cancellationToken = default);
-        Task<ConversationResponse> UpdateConversationStatusAsync(Guid conversationId, string status, CancellationToken cancellationToken = default);
+        Task<ConversationListResponse> GetConversationByIdAsync(Guid conversationId, CancellationToken cancellationToken = default);
+        Task<IEnumerable<ConversationListResponse>> GetConversationsByUserIdAsync( CancellationToken cancellationToken = default);
+        Task<ConversationListResponse> GetConversationByIssueIdAsync(Guid issueId, CancellationToken cancellationToken = default);
         Task <CloseConversationResponse> CloseConversationAsync(Guid conversationId, CancellationToken cancellationToken = default);
+
+        //hub
+       Task<bool> IsParticipantAsync( Guid conversationId,Guid userId,CancellationToken cancellationToken = default);
 
     }
 }

@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Chat.Service
+namespace Chat.ServiceAbstraction
 {
-    internal class MessageService
+    internal interface IAttachmentService
     {
     }
 }

@@ -14,6 +14,7 @@ namespace Chat.Service.Specifications.ConversationSpecifications
             : base(c => c.IssueId == issueId)
         {
             AddInclude(c => c.Participants);
+          
         }
     }
 }

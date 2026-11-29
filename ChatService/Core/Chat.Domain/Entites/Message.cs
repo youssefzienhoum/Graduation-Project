@@ -21,10 +21,18 @@ namespace Chat.Domain.Entites
         public DateTime? DeliveredAt { get; set; }
 
         public DateTime? ReadAt { get; set; }
+        public bool IsDeletedForEveryone { get; set; }
+
+        public DateTime? DeletedAt { get; set; }
+
+        public Guid? DeletedBy { get; set; }
 
         public Conversation Conversation { get; set; } = null!;
 
+
         public ICollection<MessageAttachment> Attachments { get; set; }
             = new List<MessageAttachment>();
+        public ICollection<MessageDeletion> Deletions { get; set; }
+    = new List<MessageDeletion>();
     }
 }

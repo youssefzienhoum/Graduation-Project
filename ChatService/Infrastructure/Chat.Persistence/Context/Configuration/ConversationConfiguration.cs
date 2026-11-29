@@ -18,6 +18,7 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
     {
         builder.HasKey(c => c.Id);
         builder.Property(c => c.IssueId).IsRequired();
+        builder .HasIndex(c => c.IssueId).IsUnique();
         builder.Property(c=>c.Status).IsRequired();
 
         builder.HasMany(p => p.Participants)

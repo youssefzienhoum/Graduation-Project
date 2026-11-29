@@ -1,6 +1,7 @@
 
-using Chat.Persistence.Dependencyinjection;
 using Chat.Client.Grpc.DependancyInjection;
+using Chat.Persistence.Dependencyinjection;
+using Chat.Service;
 
 namespace ChatService
 {
@@ -34,6 +35,7 @@ namespace ChatService
 
 
             app.MapControllers();
+            app.MapHub<ChatHub>("/hubs/chat");
 
             app.Run();
         }
