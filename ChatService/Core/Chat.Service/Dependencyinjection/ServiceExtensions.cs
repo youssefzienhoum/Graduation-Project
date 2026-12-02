@@ -18,6 +18,7 @@ namespace Chat.Service.Dependencyinjection
             services.AddScoped<IConversationService, ConversationService>();
             services.AddSignalR();
             services.AddSingleton<IUserConnectionManager, UserConnectionManager>();
+            services.AddScoped<IMessageService, MessageService>();
             services.AddAutoMapper(cfg => cfg.AddMaps(typeof(MappingProfile.ConversationProfile).Assembly));
             services.AddHttpContextAccessor();
 

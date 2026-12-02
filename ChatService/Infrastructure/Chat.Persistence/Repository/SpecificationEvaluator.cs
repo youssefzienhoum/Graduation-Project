@@ -39,8 +39,8 @@ namespace Chat.Persistence.Repository
 
             //pagination
 
-            //if (specification.IsPaginated)
-            //    query = query.Skip(specification.Skip).Take(specification.Take);
+            if (specification.IsPaginated)
+                query = query.Skip(specification.Skip).Take(specification.Take);
 
             return query;
         }
