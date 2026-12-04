@@ -54,11 +54,7 @@ namespace Localization.Persistence.Context.Configuration
                 .HasForeignKey(x => x.LanguageId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Language -> TranslationBundles (1:M)
-            builder.HasMany(x => x.Bundles)
-                .WithOne(x => x.Language)
-                .HasForeignKey(x => x.LanguageId)
-                .OnDelete(DeleteBehavior.Cascade);
+       
         }
     }
 }

@@ -42,6 +42,9 @@ namespace Chat.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IssueId")
+                        .IsUnique();
+
                     b.ToTable("Conversations");
                 });
 
@@ -51,6 +54,9 @@ namespace Chat.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -58,6 +64,9 @@ namespace Chat.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("JoinedAt")
                         .HasColumnType("datetime2");
@@ -100,8 +109,17 @@ namespace Chat.Persistence.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("DeliveredAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeletedForEveryone")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("datetime2");
@@ -163,29 +181,27 @@ namespace Chat.Persistence.Migrations
                     b.ToTable("MessageAttachments");
                 });
 
-            modelBuilder.Entity("Chat.Domain.Entites.QuickReply", b =>
+            modelBuilder.Entity("Chat.Domain.Entites.MessageDeletion", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("DeletedAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("TargetRole")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.ToTable("QuickReplies");
+                    b.HasIndex("MessageId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("MessageDeletions", (string)null);
                 });
 
             modelBuilder.Entity("Chat.Domain.Entites.ConversationParticipant", b =>
@@ -221,6 +237,17 @@ namespace Chat.Persistence.Migrations
                     b.Navigation("Message");
                 });
 
+            modelBuilder.Entity("Chat.Domain.Entites.MessageDeletion", b =>
+                {
+                    b.HasOne("Chat.Domain.Entites.Message", "Message")
+                        .WithMany("Deletions")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
             modelBuilder.Entity("Chat.Domain.Entites.Conversation", b =>
                 {
                     b.Navigation("Messages");
@@ -231,6 +258,8 @@ namespace Chat.Persistence.Migrations
             modelBuilder.Entity("Chat.Domain.Entites.Message", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("Deletions");
                 });
 #pragma warning restore 612, 618
         }

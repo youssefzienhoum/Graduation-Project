@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+option csharp_namespace = "GrpcIssueService.Protos";
+
+
+package issue;
+
+service IssueGrpcService {
+    rpc GetIssueChatInfo (GetIssueChatInfoRequest)
+        returns (GetIssueChatInfoResponse);
+}
+
+message GetIssueChatInfoRequest {
+    string issue_id = 1;
+}
+
+message GetIssueChatInfoResponse {
+    bool exists = 1;
+    string issue_id = 2;
+    string farmer_id = 3;
+    string assigned_expert_id = 4;
+}

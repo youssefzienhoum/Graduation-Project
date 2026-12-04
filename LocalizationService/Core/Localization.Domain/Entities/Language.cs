@@ -25,7 +25,6 @@ namespace Localization.Domain.Entities
         public ICollection<TranslationValue> Translations { get; set; }
             = new List<TranslationValue>();
 
-        public ICollection<TranslationBundle> Bundles { get; set; }
-            = new List<TranslationBundle>();
+       
     }
 }
