@@ -1,22 +1,13 @@
 ﻿using AutoMapper;
-using Grpc.Core;
 using Issue.Client.ServiceAbstraction;
 using Issue.Domain.Contract;
 using Issue.Domain.Entities.Issue;
-using Issue.Service.Specifications.ExpertSpecifications;
 using Issue.Service.Specifications.FarmerSpecifications;
 using Issue.Shared.DTOS.FarmerDtos;
 using Issue.Shared.DTOS.Query;
 using MassTransit.Initializers;
 using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Security.Claims;
-using System.Security.Claims;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 using GetFarmerIssues = Issue.Shared.DTOS.FarmerDtos.GetFarmerIssues;
 
@@ -240,27 +231,6 @@ namespace Issue.Service.Services
             return parsedId;
         }
 
-        //private async Task<StatusHistory> ChangeStatusAsync(
-        //    Issue.Domain.Entities.Issue.Issue issue,
-        //    IssueStatus newStatus,
-        //    CancellationToken cancellationToken = default)
-        //{
-        //    var historyRepo = unitOfWork.GetRepository<StatusHistory, Guid>();
-
-        //    var history = new StatusHistory
-        //    {
-        //        IssueId = issue.Id,
-        //        Status = newStatus,
-        //        ChangedAt = DateTime.UtcNow,
-        //        Note = $"Issue status changed to {newStatus} by farmer",
-        //        ChangedById = GetLoggedInUserId()
-        //    };
-
-        //    historyRepo.Add(history);   // match your repo's signature
-        //    //await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        //    return history;
-        //}
         private void ChangeStatus(
             Issue.Domain.Entities.Issue.Issue issue,
             IssueStatus status)

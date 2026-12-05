@@ -19,7 +19,7 @@ namespace Chat.Service.Services
     public class ConversationService(
         IUnitOfWork unitOfWork, IMapper mapper,
         IHttpContextAccessor httpContextAccesso,
-       IUserGrpcClient userGrpc ) : IConversationService
+       IUserGrpcClient userGrpc,IIssueGrpcClient issueGrpcClient ) : IConversationService
     {
         public async Task ArchiveConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
         {
@@ -46,22 +46,27 @@ namespace Chat.Service.Services
         public async Task<CloseConversationResponse> CloseConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
         {
 
+            var userId = GetLoggedInUserId();
+
+            var isParticipant = await IsParticipantAsync(
+                conversationId,
+                userId,
+                cancellationToken);
+
+            if (!isParticipant)
+                throw new KeyNotFoundException("Conversation not found");
+
             var conversation = await unitOfWork
-               .GetRepository<Conversation, Guid>()
-                  .GetByIdAsync(
-               new Specifications.ConversationSpecifications
-                  .ConversationByIdSpecification(conversationId));
+                .GetRepository<Conversation, Guid>()
+                .GetByIdAsync(
+                    new ConversationByIdSpecification(conversationId),
+                    cancellationToken);
 
             if (conversation is null)
                 throw new KeyNotFoundException("Conversation not found");
 
-            var userId = GetLoggedInUserId();
-
-            if (!await IsParticipantAsync(conversationId, userId,cancellationToken))
-            {
-                throw new UnauthorizedAccessException(
-                    "You are not allowed to close this conversation.");
-            }
+            if (conversation.Status == ConversationStatus.Closed)
+                return mapper.Map<CloseConversationResponse>(conversation);
 
             conversation.Status = ConversationStatus.Closed;
             conversation.ClosedAt = DateTime.UtcNow;
@@ -70,7 +75,6 @@ namespace Chat.Service.Services
 
             return mapper.Map<CloseConversationResponse>(conversation);
 
-
         }
 
 
@@ -78,48 +82,49 @@ namespace Chat.Service.Services
         {
             var currentUserId = GetLoggedInUserId();
 
-            if (request.ExpertId == Guid.Empty)
-                throw new ArgumentException("Expert Id is required.");
+            var conversationRepository = unitOfWork.GetRepository<Conversation, Guid>();
 
-            if (request.ExpertId == currentUserId)
-                throw new ArgumentException(
-                    "You cannot create a conversation with yourself.");
-
-            var conversationRepository =
-                unitOfWork.GetRepository<Conversation, Guid>();
-
-            // 1. Check existing conversation
-            var existingConversation =
-                await conversationRepository.GetByIdAsync(
-                    new ConversationByIssueIdSpecification(issueId),
-                    cancellationToken);
+            // 1. Return the existing conversation if there is one
+            var existingConversation = await conversationRepository.GetByIdAsync( new ConversationByIssueIdSpecification(issueId), cancellationToken);
 
             if (existingConversation is not null)
             {
-                if (!await IsParticipantAsync(
-                    existingConversation.Id,
-                    currentUserId,
-                    cancellationToken))
+                if (!await IsParticipantAsync( existingConversation.Id, currentUserId, cancellationToken))
                 {
-                    throw new UnauthorizedAccessException(
-                        "You are not allowed to access this conversation.");
+                    throw new UnauthorizedAccessException("You are not allowed to access this conversation.");
                 }
 
                 return mapper.Map<ConversationResponse>(existingConversation);
             }
 
-            // 2. Get users in one gRPC request
+            // 2. Ask IssueService (source of truth) who the two sides are.
+            //    request.ExpertId from the client is no longer trusted or used.
+            var issueInfo = await issueGrpcClient.GetIssueChatInfoAsync(issueId, cancellationToken);
+
+            if (issueInfo is null)
+                throw new KeyNotFoundException("Issue not found.");
+
+            if (issueInfo.AssignedExpertId is not { } expertId || expertId == Guid.Empty)
+                throw new InvalidOperationException(
+                    "No expert has been assigned to this issue yet.");
+
+            // Only the issue's farmer or its assigned expert may open the chat
+            if (currentUserId != issueInfo.FarmerId && currentUserId != expertId)
+                throw new UnauthorizedAccessException(
+                    "You are not allowed to create a conversation for this issue.");
+
+            // 3. Get both profiles in one gRPC request
             var users = await userGrpc.GetUsersByIdsAsync(
-                new[] { currentUserId, request.ExpertId },
+                new[] { issueInfo.FarmerId, expertId },
                 cancellationToken);
 
-            if (!users.TryGetValue(currentUserId, out var farmer))
-                throw new KeyNotFoundException("Current user not found.");
+            if (!users.TryGetValue(issueInfo.FarmerId, out var farmer))
+                throw new KeyNotFoundException("Farmer not found.");
 
-            if (!users.TryGetValue(request.ExpertId, out var expert))
+            if (!users.TryGetValue(expertId, out var expert))
                 throw new KeyNotFoundException("Expert not found.");
 
-            // 3. Create conversation
+            // 4. Create the conversation
             var now = DateTime.UtcNow;
 
             var conversation = new Conversation
@@ -127,7 +132,6 @@ namespace Chat.Service.Services
                 IssueId = issueId,
                 Status = ConversationStatus.Active,
                 StartedAt = now,
-
                 Participants = new List<ConversationParticipant>
         {
             new()
@@ -149,12 +153,9 @@ namespace Chat.Service.Services
         }
             };
 
-            // 4. Save once
-             conversationRepository.Add(conversation);
-
+            conversationRepository.Add(conversation);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            // 5. Map response
             return mapper.Map<ConversationResponse>(conversation);
         }
 
@@ -177,11 +178,16 @@ namespace Chat.Service.Services
 
         public async Task<ConversationListResponse> GetConversationByIdAsync(Guid conversationId, CancellationToken cancellationToken = default)
         {
-            var conversation = await unitOfWork
-       .GetRepository<Conversation, Guid>()
-       .GetByIdAsync(
-           new Specifications.ConversationSpecifications
-               .ConversationByIdSpecification(conversationId));
+
+            var userId = GetLoggedInUserId();
+
+            var isParticipant = await IsParticipantAsync( conversationId, userId,cancellationToken);
+
+            if (!isParticipant)
+                throw new KeyNotFoundException("Conversation not found");
+
+            var conversation = await unitOfWork.GetRepository<Conversation, Guid>().GetByIdAsync(
+                    new ConversationByIdSpecification(conversationId), cancellationToken);
 
             if (conversation is null)
                 throw new KeyNotFoundException("Conversation not found");
@@ -192,12 +198,27 @@ namespace Chat.Service.Services
 
         public async Task<ConversationListResponse> GetConversationByIssueIdAsync(Guid issueId, CancellationToken cancellationToken = default)
         {
-            var conversation = await unitOfWork.GetRepository<Conversation, Guid>().GetByIdAsync(
-         new Specifications.ConversationSpecifications
-             .ConversationByIssueIdSpecification(issueId));
+
+            var userId = GetLoggedInUserId();
+
+            var conversation = await unitOfWork
+                .GetRepository<Conversation, Guid>()
+                .GetByIdAsync(
+                    new ConversationByIssueIdSpecification(issueId),
+                    cancellationToken);
+
             if (conversation is null)
                 throw new KeyNotFoundException("Conversation not found");
-            return  mapper.Map<ConversationListResponse>(conversation);
+
+            var isParticipant = await IsParticipantAsync(
+                conversation.Id,
+                userId,
+                cancellationToken);
+
+            if (!isParticipant)
+                throw new KeyNotFoundException("Conversation not found");
+
+            return mapper.Map<ConversationListResponse>(conversation);
         }
 
         public async Task<IEnumerable<ConversationListResponse>> GetConversationsByUserIdAsync(CancellationToken cancellationToken = default)
@@ -216,7 +237,7 @@ namespace Chat.Service.Services
             var participant = await unitOfWork.GetRepository<ConversationParticipant, Guid>().GetByIdAsync(
                 new ConversationParticipantByUserAndConversationSpecification(conversationId,userId),cancellationToken);
 
-            return participant is not null && participant.LeftAt == null;
+            return participant is not null ;
         }
 
         public async Task UnarchiveConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
@@ -280,6 +301,24 @@ namespace Chat.Service.Services
                     "Invalid User Id.");
 
             return id;
+        }
+
+        public async Task ActiveConversationAsync(Guid issueid, CancellationToken cancellationToken = default)
+        {
+
+            var conversation = await unitOfWork.GetRepository<Conversation, Guid>().GetByIdAsync(
+                    new ConversationByIssueIdSpecification(issueid), cancellationToken);
+            if (conversation is null)
+                throw new KeyNotFoundException("Conversation not found");
+
+
+            conversation.Status = ConversationStatus.Active;
+            conversation.StartedAt = DateTime.UtcNow;
+            conversation.ClosedAt =null;
+
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
         }
     }
 }

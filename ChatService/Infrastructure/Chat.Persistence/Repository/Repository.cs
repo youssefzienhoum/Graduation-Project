@@ -17,7 +17,9 @@ namespace Chat.Persistence.Repository
 
         public async Task<int> CountAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default)
         {
-            return await chatDbContext.Set<TEntity>().GetQuery(specification).CountAsync(cancellationToken);
+            return await chatDbContext.Set<TEntity>()
+            .Where(specification.Criteria)
+            .CountAsync(cancellationToken);
         }
 
         public async Task<IEnumerable<TEntity>> GetAllAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default)

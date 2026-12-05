@@ -13,6 +13,9 @@ namespace Chat.Shared.DTOS.Conversation
     Guid Id,
     Guid IssueId,
     ConversationStatus Status,
+    bool IsArchived,
+    DateTime StartedAt,
+    DateTime? LastMessageAt,
     ParticipantResponse OtherParticipant,
     MessagePreviewResponse? LastMessage,
     int UnreadCount

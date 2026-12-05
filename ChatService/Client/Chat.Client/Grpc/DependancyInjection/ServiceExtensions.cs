@@ -1,5 +1,6 @@
 ﻿using Chat.Client.Grpc.ServiceAbstraction;
 using Chat.Client.Grpc.Services;
+using IssueClient.Protos;
 using MediaClient.Grpc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,10 @@ namespace Chat.Client.Grpc.DependancyInjection
             {
                 options.Address = new Uri(
                     configuration["Grpc:MediaStorageUrl"]!);
+            });
+            services.AddGrpcClient<IssueGrpcService.IssueGrpcServiceClient>(options =>
+            {
+                options.Address = new Uri(configuration["Grpc:IssueServiceUrl"]!.Trim());
             });
             return services;
         }

@@ -1,4 +1,5 @@
-﻿using Chat.Shared.DTOS.Query;
+﻿using Chat.Service.Specifications.MessageSpecifications;
+using Chat.Shared.DTOS.Query;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +17,20 @@ namespace Chat.Service.Specifications.MessageSpecifications
             AddInclude(m => m.Deletions);
             AddOrderBy(m => m.SentAt);
             ApplyPagination(messageQuery.PageSize,messageQuery.pageIndex);
+        }
+
+        public GetMessageSpecs(MessageQueryParams messageQuery, Guid userId)
+                    : base(m => m.ConversationId == messageQuery.ConversationId
+                             && !m.Deletions.Any(d => d.UserId == userId))
+        {
+            AddInclude(m => m.Attachments);
+
+            if (messageQuery.SortingOptions == SortingOptions.DataDescending)
+                AddOrderByDesc(m => m.SentAt);
+            else
+                AddOrderBy(m => m.SentAt);
+
+            ApplyPagination(messageQuery.PageSize, messageQuery.pageIndex);
         }
     }
 }
